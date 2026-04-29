@@ -101,34 +101,39 @@ void tud_cdc_send_break_cb(uint8_t itf, uint16_t duration_ms)
     }
 }
 
+static const tusb_desc_device_t device_desc = {
+    .bLength = sizeof(tusb_desc_device_t),
+    .bDescriptorType = TUSB_DESC_DEVICE,
+    .bcdUSB = 0x0200,
+    .bDeviceClass = TUSB_CLASS_MISC,
+    .bDeviceSubClass = MISC_SUBCLASS_COMMON,
+    .bDeviceProtocol = MISC_PROTOCOL_IAD,
+    .bMaxPacketSize0 = 64,
+    .idVendor = 0x03EB,
+    .idProduct = 0x2018,
+    .bcdDevice = 0x0100,
+    .iManufacturer = 0x01,
+    .iProduct = 0x02,
+    .iSerialNumber = 0x03,
+    .bNumConfigurations = 0x01,
+};
+
+static const char *string_descs[] = {
+    [0] = (char[]){0x09, 0x04},  // English (0x0409)
+    [1] = "Atmel",
+    [2] = "CDC Serial",
+    [3] = "000000000001",
+    [4] = "CDC ACM",
+};
+
 void app_main(void)
 {
     ESP_LOGI(TAG, "USB CDC initialization");
 
     const tinyusb_config_t tusb_cfg = {
-        .device_descriptor = &(const tusb_desc_device_t){
-            .bLength = sizeof(tusb_desc_device_t),
-            .bDescriptorType = TUSB_DESC_DEVICE,
-            .bcdUSB = 0x0200,
-            .bDeviceClass = TUSB_CLASS_MISC,
-            .bDeviceSubClass = MISC_SUBCLASS_COMMON,
-            .bDeviceProtocol = MISC_PROTOCOL_IAD,
-            .bMaxPacketSize0 = 64,
-            .idVendor = 0x03EB,
-            .idProduct = 0x2018,
-            .bcdDevice = 0x0100,
-            .iManufacturer = 0x01,
-            .iProduct = 0x02,
-            .iSerialNumber = 0x03,
-            .bNumConfigurations = 0x01,
-        },
-        .string_descriptor = (const char *[]){
-            [0] = "",
-            [1] = "Atmel",
-            [2] = "CDC Serial",
-            [3] = "000000000001",
-        },
-        .string_descriptor_count = 4,
+        .device_descriptor = &device_desc,
+        .string_descriptor = string_descs,
+        .string_descriptor_count = sizeof(string_descs) / sizeof(string_descs[0]),
         .external_phy = false,
     };
 
