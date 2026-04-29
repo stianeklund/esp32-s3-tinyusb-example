@@ -49,11 +49,17 @@ static void cdc_line_state_changed_callback(int itf, cdcacm_event_t *event)
     int dtr = event->line_state_changed_data.dtr;
     int rts = event->line_state_changed_data.rts;
     ESP_LOGW(TAG, "LINE STATE ch%d: DTR=%d RTS=%d", itf, dtr, rts);
+
+    if (dtr && rts) {
+        ESP_LOGW(TAG, ">>> PORT OPENED (DTR+RTS asserted)");
+    } else if (!dtr && !rts) {
+        ESP_LOGW(TAG, ">>> PORT CLOSED (DTR+RTS de-asserted)");
+    }
 }
 
 static void cdc_line_coding_changed_callback(int itf, cdcacm_event_t *event)
 {
-    cdc_line_coding_t const *c = &event->line_coding_changed_data.p_line_coding;
+    cdc_line_coding_t const *c = event->line_coding_changed_data.p_line_coding;
     ESP_LOGW(TAG, "LINE CODING ch%d: %lu baud, %d data, %s parity, %s stop",
              itf,
              (unsigned long)c->bit_rate,
@@ -83,18 +89,6 @@ void tud_resume_cb(void)
     ESP_LOGW(TAG, "USB RESUMED");
 }
 
-// TinyUSB class-level callback — fires on every SET_CONTROL_LINE_STATE request
-// This is the raw USB-level event, before esp_tinyusb's higher-level callback
-void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
-{
-    ESP_LOGW(TAG, "tud_cdc_line_state_cb itf=%d DTR=%d RTS=%d", itf, dtr, rts);
-
-    if (dtr) {
-        ESP_LOGW(TAG, ">>> PORT OPENED (DTR asserted)");
-    } else {
-        ESP_LOGW(TAG, ">>> PORT CLOSED (DTR de-asserted)");
-    }
-}
 
 void tud_cdc_send_break_cb(uint8_t itf, uint16_t duration_ms)
 {
@@ -119,7 +113,7 @@ void app_main(void)
             .bDeviceClass = TUSB_CLASS_MISC,
             .bDeviceSubClass = MISC_SUBCLASS_COMMON,
             .bDeviceProtocol = MISC_PROTOCOL_IAD,
-            .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
+            .bMaxPacketSize0 = 64,
             .idVendor = 0x03EB,
             .idProduct = 0x2018,
             .bcdDevice = 0x0100,
@@ -141,7 +135,7 @@ void app_main(void)
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
 
     tinyusb_config_cdcacm_t acm_cfg = {
-        .usb_dev = TINYUSB_DEV_DEFAULT,
+        .usb_dev = TINYUSB_USBDEV_0,
         .cdc_port = TINYUSB_CDC_ACM_0,
         .rx_unread_buf_sz = 512,
         .callback_rx = &cdc_rx_callback,
